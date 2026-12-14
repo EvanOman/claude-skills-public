@@ -9,6 +9,8 @@ are needed for a new system. See `examples/starter.json` for a small complete mo
 - `version`: `1`.
 - `title`, `subtitle`, `question`, `scope`: reader-facing strings. Scope names the
   relevant configuration, preconditions and excluded behavior.
+- `subtitle` is the opening paragraph: lead with the punchline and the numbers or
+  conditions that make it true, then one sentence of context if needed.
 - `takeaways`: array of `{text, claims}` objects; explain the few things to remember.
 - `project`: `{name, repository, revision, version, license}`. Repository is an HTTPS
   URL; revision is a full 40-character Git commit. Version is a human-readable label.
@@ -23,6 +25,24 @@ are needed for a new system. See `examples/starter.json` for a small complete mo
 - `limits`: strings explaining material uncertainty and simplification.
 - Optional `navigation`: array of `{label, url}` for ordinary page links. URLs may
   be relative paths, anchors or public HTTPS destinations. Omit when embedding.
+
+## Overview
+
+`overview` is the one picture shown directly under the subtitle. It is optional
+to the validator, which warns without it, but expected in delivered guides.
+It has `title`, `caption`, `claims` and `rows`:
+
+- `title`: the finding the picture shows, phrased as a statement.
+- `rows`: one to three `{label, steps, result}` rows. Use two rows for before and
+  after, or one row for a key mechanism. `label` names the condition ("Today",
+  "With the change", "Fresh hit"). `steps` are one to six `{label, detail?, role}`
+  boxes in reading order; `role` reuses a role ID so colors match the map.
+  `result` is the deciding outcome for that row, with its number when there is one.
+- `caption`: one or two sentences on how to read the picture and the most
+  important caveat. `claims` lists the claim IDs that back the figure.
+
+Keep box labels to the same names the map uses. The overview simplifies; it must
+not contradict the map or walkthrough.
 
 Figures are optional: provide a map, sequence, or both. A walkthrough needs the
 map. Match the views to the question rather than filling every possible section.

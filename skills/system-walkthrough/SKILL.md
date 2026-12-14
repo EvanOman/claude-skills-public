@@ -1,6 +1,6 @@
 ---
 name: system-walkthrough
-description: Create source-grounded interactive system guides with selectable maps, request walkthroughs and scenario sequences using a bundled offline renderer. Use for explaining a bounded behavior in an existing codebase; use explorable for executable algorithm simulations and design-polish for restyling an existing page.
+description: Create source-grounded interactive system guides that open with the takeaway and one overview diagram, then deepen into selectable maps, request walkthroughs and scenario sequences using a bundled offline renderer. Use for explaining a bounded behavior or a change in an existing codebase; use explorable for executable algorithm simulations and design-polish for restyling an existing page.
 ---
 
 # System walkthrough
@@ -8,6 +8,27 @@ description: Create source-grounded interactive system guides with selectable ma
 Explain one reader question through a concrete trace and the state that makes it
 work. Use the bundled components; spend the work on evidence, abstraction and prose.
 The result is a portable HTML document, not a new application backend.
+
+## Lead with the takeaway
+
+Write the page so a reader who stops after the opening still understands the result.
+The opening is the title, a one-paragraph subtitle and one overview diagram:
+
+- The title names the outcome or finding, not the topic. The subtitle states the
+  punchline first, with the one or two numbers or conditions that make it true.
+  Answer the question before explaining how you got there.
+- The overview diagram shows that punchline at a glance. Use before and after rows
+  when the story is a change, or a single row for the key mechanism. Put the
+  deciding fact on the figure as each row's result line. Keep it to a few boxes;
+  the map and walkthrough carry the detail.
+- Everything after the opening deepens it in order: a few takeaways, the map, the
+  walkthrough, scenarios, then evidence and limits. Each layer should be skippable
+  by a reader who already has what they need.
+
+Settle the punchline and draft the overview before laying out the map. If you cannot
+say the punchline in two sentences or draw it in one figure, the research is not done.
+State results plainly. This is an explanation, not a pitch: no grand claims, and
+caveats appear where the claim is made.
 
 ## Establish the explanation
 
@@ -18,7 +39,8 @@ Read [evidence.md](references/evidence.md) while researching. Completion means e
 significant causal claim has a primary-source pointer and its preconditions are known.
 Mark unknown deployment/runtime facts; do not infer them from library capability.
 
-Choose the figures that answer the question: a stable map for ownership, an ordered
+Choose the figures that answer the question: the overview for the punchline, then
+a stable map for ownership, an ordered
 walkthrough for one path, and a sequence for exchanges or competing scenarios.
 These are optional views, not a required chapter count. Keep the SAME node identities
 and positions across map lenses and walkthrough steps. Selective highlighting should
@@ -37,7 +59,8 @@ node <skill>/scripts/walkthrough.mjs build model.json output-directory
 
 `init` copies a small HTTP cache example; replace it with the researched system.
 Write plain-text content in one JSON model. Declare semantic roles, primary sources,
-claims, map geometry, highlight sets, ordered steps and scenario state snapshots.
+claims, the overview, map geometry, highlight sets, ordered steps and scenario state
+snapshots. `validate` warns when the overview is missing.
 Do not hand-edit generated HTML or fork the renderer per guide. Validate early so
 broken IDs, missing evidence and incomplete states are found before layout work.
 Warnings about missing reverse exchanges require an editorial decision, not automatic
@@ -57,8 +80,10 @@ Publish only within the user's authorization and the destination's normal workfl
 
 ## Verify the reader's experience
 
-Read [quality.md](references/quality.md) before delivery. Open the actual output in
-a browser and exercise every lens, intent, step, scenario and return path, direct
+Read [quality.md](references/quality.md) before delivery. First check the opening
+on its own: show only the title, subtitle and overview to a fresh reader or subagent
+and ask what the page concludes. If they cannot answer, fix the opening before
+polishing the rest. Open the actual output in a browser and exercise every lens, intent, step, scenario and return path, direct
 selection, keyboard navigation, theme persistence and text alternatives. Inspect at
 1440, 900 and 390 widths, including short laptop/panel heights. A reader must be
 able to see the highlighted diagram, read its current explanation and reach

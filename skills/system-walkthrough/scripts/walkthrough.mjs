@@ -53,6 +53,23 @@ export function validate(m) {
   const roles = collection(m.roles, 'roles');
   roles.a.forEach((r, i) => { str(r.label, `roles[${i}].label`); choice(r.color, `roles[${i}].color`, colors); });
   arr(m.takeaways, 'takeaways', 1).forEach((t, i) => { if (obj(t, `takeaways[${i}]`)) {str(t.text, `takeaways[${i}].text`); refs(t.claims, `takeaways[${i}].claims`, claims.ids, 1);} });
+  if (m.overview === undefined) warnings.push('overview: none; a reader who stops after the opening gets no picture of the result');
+  else if (obj(m.overview, 'overview')) {
+    const o = m.overview; fields(o, 'overview', ['title','caption']);
+    refs(o.claims, 'overview.claims', claims.ids, 1);
+    const rows = arr(o.rows, 'overview.rows', 1);
+    if (rows.length > 3) fail('overview.rows', 'use at most 3 rows; the overview is one picture');
+    rows.forEach((r, i) => {
+      const p = `overview.rows[${i}]`; if (!obj(r, p)) return; fields(r, p, ['label','result']);
+      const steps = arr(r.steps, `${p}.steps`, 1);
+      if (steps.length > 6) fail(`${p}.steps`, 'use at most 6 steps; move detail into the map or walkthrough');
+      steps.forEach((st, j) => {
+        const q = `${p}.steps[${j}]`; if (!obj(st, q)) return; str(st.label, `${q}.label`);
+        if (st.detail !== undefined) str(st.detail, `${q}.detail`);
+        if (!roles.ids.has(st.role)) fail(`${q}.role`, `unknown role ${st.role}`);
+      });
+    });
+  }
   arr(m.limits, 'limits', 1).forEach((s, i) => str(s, `limits[${i}]`));
   if (m.navigation !== undefined) arr(m.navigation, 'navigation').forEach((n,i) => {
     if (!obj(n, `navigation[${i}]`)) return;
@@ -115,7 +132,9 @@ export function validate(m) {
 function textAlternative(m) {
   const p = s => `<p>${escape(s)}</p>`;
   const state = a => `<ul>${a.map(s=>`<li>${escape(s.owner)}: ${escape(s.detail)}</li>`).join('')}</ul>`;
-  let html = `<h1>${escape(m.title)}</h1>${p(m.subtitle)}${p(m.question)}${p(m.scope)}`;
+  let html = `<h1>${escape(m.title)}</h1>${p(m.subtitle)}`;
+  if (m.overview) html += `<h2>${escape(m.overview.title)}</h2>` + m.overview.rows.map(r=>`<h3>${escape(r.label)}</h3><ol>${r.steps.map(s=>`<li>${escape(s.label)}${s.detail ? `: ${escape(s.detail)}` : ''}</li>`).join('')}</ol>${p(r.result)}`).join('') + p(m.overview.caption);
+  html += `${p(m.question)}${p(m.scope)}`;
   if (m.map) html += `<h2>${escape(m.map.title)}</h2>${p(m.map.description)}<ul>${m.map.nodes.map(n=>`<li>${escape(n.label)}: ${escape(n.detail)}</li>`).join('')}</ul><ul>${m.map.edges.map(e=>`<li>${escape(e.from)} → ${escape(e.to)}: ${escape(e.label)} (${escape(e.kind)})</li>`).join('')}</ul>` + [...m.map.lenses,...m.map.intents].map(s=>`<h3>${escape(s.title)}</h3>${p(s.body)}`).join('');
   if (m.walkthrough) html += `<h2>${escape(m.walkthrough.title)}</h2><ol>${m.walkthrough.steps.map(s=>`<li><h3>${escape(s.title)}</h3>${p(s.body)}${p(s.why)}${p(s.boundary)}${state(s.state)}</li>`).join('')}</ol>`;
   if (m.sequence) html += `<h2>${escape(m.sequence.title)}</h2>` + m.sequence.scenarios.map(s=>`<h3>${escape(s.label)}</h3>${p(s.summary)}${s.assumptions.map(p).join('')}<ol>${s.events.map(e=>`<li>${escape(e.from)} → ${escape(e.to)}: ${escape(e.label)}${p(e.body)}${state(e.state)}</li>`).join('')}</ol>`).join('');

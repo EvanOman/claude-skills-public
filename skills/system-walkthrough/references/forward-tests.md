@@ -28,6 +28,25 @@ a native security review. The final examples are in `examples/`.
 | The desktop inspector could clip the right edge of an intrinsically wide map. | The shared layout stacks the inspector when the complete diagram cannot fit beside it. |
 | Direct embedding could inject CSS through an unvalidated map width. | Runtime dimensions must be finite positive numbers; custom width uses `style.setProperty`. The exact exploit was rejected on recheck. Packed builds already validated dimensions. |
 
+## Takeaway-first opening (December 2026)
+
+Several long technical explainers built for engineering and product leadership
+(a prototype data path and an agent execution mode) went through the same revisions.
+Each first draft explained what was built before saying what it achieved, and read
+like a pitch. The versions readers praised opened with a plain headline that stated
+the result, a subtitle carrying the two key numbers, and a single before/after
+diagram with the measured outcome printed on each row, then deepened through tabs.
+The reader feedback was "give me the punchline before you tell me how you got there."
+
+| Observed problem | Change |
+| --- | --- |
+| The page opened with the question and scope; the first picture was the full interactive map, dense enough that a skimming reader could not find the point. | Added an optional `overview` figure rendered directly under the subtitle: one to three rows of a few boxes, each ending in a result line. `validate` warns when it is missing. |
+| Drafts explained the process before the outcome. | SKILL.md now asks for the punchline in the title and subtitle, a drafted overview before map layout, and a fresh-reader check of the opening. |
+| Headlines oversold local measurements. | Guidance asks for plain statements with caveats next to the claim. |
+
+The bundled starter models a two-row overview. The Valkey and SQLite showcases
+predate it and still validate, with the overview warning.
+
 ## First-release verification
 
 On 30 October 2026, the final generated Valkey page passed 2,565 browser assertions
