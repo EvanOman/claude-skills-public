@@ -1,0 +1,4 @@
+interface:
+  display_name: "Progressive Explainer"
+  short_description: "Takeaway-first tabbed HTML explainers for technical results"
+  default_prompt: "Use $progressive-explainer to turn this report into an explainer that leads with the takeaway and one overview diagram."

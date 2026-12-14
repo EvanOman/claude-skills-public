@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A streaming export path alongside the JSON reports API — explainer</title>
+<meta name="description" content="Template for a progressive explainer. Replace every example value with sourced content.">
+<!--
+  Progressive explainer template. Everything below is a FICTIONAL EXAMPLE:
+  replace the headline, dek, diagram labels, numbers, tabs and data with sourced content.
+  Structure: masthead (headline + dek) -> numbered tabs -> Overview (one picture,
+  headline results, what this is, scope, results table, ledger) -> deeper tabs.
+-->
+<style>
+:root{
+  color-scheme:light;
+  --page:#f6f5f1;--surface:#fff;--surface-2:#faf9f6;--ink:#191919;--ink-2:#5c5c5c;--ink-3:#858585;
+  --hair:#e3e1da;--axis:#c2c2c2;--grid:#ececec;--code-bg:#f1efe9;--accent:#1b4f9c;
+  /* Fixed series colors: baseline and new path keep these everywhere on the page. */
+  --base:#e0632a;--new:#257de0;--new-2:#6a4ce2;
+  --good:#0aac23;--good-ink:#006c10;--good-wash:#eaf6ec;--warn:#d99a00;--warn-ink:#7a5200;--warn-wash:#fdf5e0;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Charter,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0e0e0e;--surface:#191919;--surface-2:#1f1f1f;--ink:#efefef;--ink-2:#a6a6a6;--ink-3:#7d7d7d;
+  --hair:#2e2e2e;--axis:#474747;--grid:#2a2a2a;--code-bg:#222;--accent:#8fbcf5;
+  --base:#e8763f;--new:#4b9cf0;--new-2:#9887ef;
+  --good-ink:#53c556;--good-wash:#152418;--warn-ink:#f0c65a;--warn-wash:#2a2312;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:2px}
+code,pre{font-family:var(--mono);font-size:.875em}
+code{background:var(--code-bg);padding:.08em .32em;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* Masthead: the headline and dek carry the punchline */
+.mast{padding-top:44px;padding-bottom:26px}
+.mast-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.eyebrow{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 14px}
+h1{font:600 clamp(30px,4.6vw,46px)/1.12 var(--serif);letter-spacing:-.012em;margin:0 0 16px;max-width:22ch}
+.dek{font-size:clamp(17px,2vw,19.5px);line-height:1.55;color:var(--ink-2);max-width:68ch;margin:0}
+.theme-btn{flex:none;border:1px solid var(--hair);background:var(--surface);color:var(--ink-2);border-radius:999px;font:500 12.5px var(--sans);padding:6px 12px;cursor:pointer}
+
+/* Numbered tabs = depth layers */
+.tabbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--hair)}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+/* Fade the right edge so a clipped tab row reads as scrollable on phones. */
+@media (max-width:720px){.tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:32px}}
+.tab{appearance:none;border:0;background:none;color:var(--ink-2);font:500 14.5px var(--sans);padding:14px 12px 12px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:baseline}
+.tab .n{font:500 11.5px var(--mono);color:var(--ink-3)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+main.wrap{padding-top:34px;padding-bottom:80px}
+.panel[hidden]{display:none}
+section{margin:0 0 56px}
+.kicker{font:600 12px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:0 0 8px}
+h2{font:600 clamp(23px,2.6vw,29px)/1.2 var(--serif);margin:0 0 10px}
+h3{font:600 16.5px/1.35 var(--sans);margin:24px 0 8px}
+p{margin:0 0 14px}
+.prose{max-width:70ch}
+.muted{color:var(--ink-2)} .small{font-size:13.5px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:22px 24px}
+figure{margin:22px 0 0}
+figcaption{font-size:13.5px;color:var(--ink-2);margin-top:14px;max-width:86ch}
+figcaption strong{color:var(--ink)}
+.scroll-x{overflow-x:auto}
+
+/* The change in one picture */
+.diagram{display:block;width:100%;height:auto;min-width:720px;font-family:var(--sans)}
+.diagram .box{fill:var(--surface-2);stroke:var(--hair)}
+.diagram .removed{fill:var(--surface-2);stroke:var(--base);stroke-dasharray:4 3}
+.diagram .newbox{fill:var(--surface);stroke:var(--new);stroke-width:2}
+.diagram .t{font-weight:600;font-size:13px;fill:var(--ink)}
+.diagram .s{font-size:11.5px;fill:var(--ink-2)}
+.diagram .lab{font-size:11px;font-weight:600;letter-spacing:.09em;fill:var(--ink-2)}
+.diagram .big-b{font-size:18px;font-weight:700;fill:var(--base)}
+.diagram .big-a{font-size:18px;font-weight:700;fill:var(--new)}
+.diagram .flow{fill:none;stroke-width:2}
+.diagram .fb{stroke:var(--base)} .diagram .fa{stroke:var(--new)}
+.diagram .pill{fill:var(--new)} .diagram .pill-t{font-size:10.5px;font-weight:700;fill:#fff}
+
+/* Headline results */
+.wins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
+@media (max-width:820px){.wins{grid-template-columns:1fr}}
+.win{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:22px 24px 20px;display:flex;flex-direction:column}
+.win .wn{font:600 13px var(--sans);color:var(--ink-2);margin:0 0 6px}
+.win .big{font:600 clamp(34px,4.4vw,46px)/1.05 var(--sans);letter-spacing:-.02em;margin:0 0 4px;color:var(--new)}
+.win .bsub{font-weight:600;margin:0 0 12px}
+.win ul{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid var(--hair)}
+.win li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:14px;color:var(--ink-2)}
+.win li b{color:var(--ink);font-variant-numeric:tabular-nums}
+.win .go{margin-top:auto;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:16px 18px}
+.stat .lab{font-size:12.5px;color:var(--ink-2);margin:0 0 6px}
+.stat .val{font:600 25px/1.15 var(--sans);margin:0 0 6px;font-variant-numeric:tabular-nums}
+.stat .ctx{font-size:13px;color:var(--ink-2);margin:0}
+
+/* Ledger */
+.ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+@media (max-width:960px){.ledger{grid-template-columns:1fr}}
+.ledger ul{list-style:none;margin:0;padding:0}
+.ledger li{padding:10px 0;border-top:1px solid var(--hair);font-size:14.5px}
+.glyph{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font:700 12px var(--sans);margin-right:8px}
+.ok{background:var(--good-wash);color:var(--good-ink)} .cav{background:var(--warn-wash);color:var(--warn-ink)} .dec{background:var(--code-bg)}
+.note{border:1px solid var(--hair);border-left:3px solid var(--warn);background:var(--surface);border-radius:8px;padding:12px 16px;margin:18px 0 0;font-size:14.5px;max-width:92ch}
+
+/* Tables, code, disclosures */
+.tbl-wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--hair);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--hair);vertical-align:top}
+thead th{font:600 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.two>*{min-width:0}
+pre{background:var(--code-bg);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:12.8px;line-height:1.6;margin:8px 0 0}
+details>summary{cursor:pointer;color:var(--ink-2);font-size:13.5px}
+.seg{display:inline-flex;background:var(--code-bg);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--ink-2);font:500 13px var(--sans);padding:5px 11px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--hair)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink-2);margin:10px 0}
+.key{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--sans)}
+.chart text{fill:var(--ink-2);font-size:12px}
+.chart .lbl{fill:var(--ink)}
+.chart .grid{stroke:var(--grid)}
+.next{margin-top:8px;font-size:14.5px}
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+@media (max-width:900px){.phases{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--hair);padding:24px 0 60px;color:var(--ink-2);font-size:13px}
+@media print{.tabbar,.theme-btn{display:none}.panel[hidden]{display:block!important}body{background:#fff}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>
+  // Apply the saved or system theme before first paint; storage may be unavailable.
+  (function(){var t;try{t=localStorage.getItem('explainer-theme')}catch(e){}
+    if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+    document.documentElement.dataset.theme=t;})();
+</script>
+</head>
+<body>
+
+<header class="wrap mast">
+  <div class="mast-row">
+    <p class="eyebrow">Team / Prototype report / Date</p>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch colour theme">Theme</button>
+  </div>
+  <!-- Headline: name the change plainly. Dek: what changed, the one or two results with numbers, what the page covers. -->
+  <h1>A streaming export path alongside the JSON reports API</h1>
+  <p class="dek">Large report exports are built as one JSON document in memory, then re-parsed by every caller. This prototype streams rows as they are produced instead. Two results stand out: a 1M-row export finishes in 2.1 s instead of 38 s, and API memory per export stays flat at 90 MB instead of growing to 3.2 GB. This page covers what was built, how it was checked and which decisions remain.</p>
+</header>
+
+<div class="tabbar"><div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Report sections">
+    <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview"><span class="n">1</span>Overview</button>
+    <button class="tab" role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false" tabindex="-1" data-tab="how"><span class="n">2</span>How it works</button>
+    <button class="tab" role="tab" id="tab-correct" aria-controls="panel-correct" aria-selected="false" tabindex="-1" data-tab="correct"><span class="n">3</span>Correctness</button>
+    <button class="tab" role="tab" id="tab-performance" aria-controls="panel-performance" aria-selected="false" tabindex="-1" data-tab="performance"><span class="n">4</span>Performance &amp; method</button>
+    <button class="tab" role="tab" id="tab-rollout" aria-controls="panel-rollout" aria-selected="false" tabindex="-1" data-tab="rollout"><span class="n">5</span>Rollout &amp; decisions</button>
+  </div>
+</div></div>
+
+<main class="wrap">
+
+<!-- ======================= 1 · OVERVIEW ======================= -->
+<div class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+
+<section>
+  <p class="kicker">The change in one picture</p>
+  <h2>Rows go straight from the database to the caller</h2>
+  <figure class="card">
+    <div class="scroll-x">
+    <svg class="diagram" viewBox="0 0 980 380" role="img" aria-labelledby="heroT heroD">
+      <title id="heroT">Before and after: the export path from database to caller</title>
+      <desc id="heroD">Today the API builds the full report as one JSON document in memory, serializes it and the caller parses it back into rows. With streaming, the API checks access and then passes rows through as they are read.</desc>
+      <defs>
+        <marker id="ab" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--base)"/></marker>
+        <marker id="aa" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--new)"/></marker>
+      </defs>
+      <!-- Row 1: baseline. Same endpoints as row 2; removed steps dashed in the baseline color. -->
+      <text class="lab" x="0" y="16">TODAY · JSON DOCUMENT</text>
+      <rect class="box" x="0" y="30" width="140" height="84" rx="8"/><text class="t" x="70" y="66" text-anchor="middle">Database</text><text class="s" x="70" y="86" text-anchor="middle">rows</text>
+      <rect class="removed" x="180" y="30" width="170" height="84" rx="8"/><text class="t" x="265" y="66" text-anchor="middle">Build in memory</text><text class="s" x="265" y="86" text-anchor="middle">whole report as objects</text>
+      <rect class="removed" x="390" y="30" width="170" height="84" rx="8"/><text class="t" x="475" y="66" text-anchor="middle">Serialize</text><text class="s" x="475" y="86" text-anchor="middle">one large JSON string</text>
+      <rect class="removed" x="600" y="30" width="170" height="84" rx="8"/><text class="t" x="685" y="66" text-anchor="middle">Parse + flatten</text><text class="s" x="685" y="86" text-anchor="middle">caller rebuilds rows</text>
+      <rect class="box" x="810" y="30" width="170" height="84" rx="8"/><text class="t" x="895" y="66" text-anchor="middle">Caller's table</text><text class="s" x="895" y="86" text-anchor="middle">after the round trip</text>
+      <g class="flow fb"><path d="M142 72H176" marker-end="url(#ab)"/><path d="M352 72H386" marker-end="url(#ab)"/><path d="M562 72H596" marker-end="url(#ab)"/><path d="M772 72H806" marker-end="url(#ab)"/></g>
+      <text class="big-b" x="0" y="150">38.4 s</text><text class="s" x="66" y="150">end to end ·</text><text class="big-b" x="140" y="150">3.2 GB</text><text class="s" x="206" y="150">API memory · 1M rows, P50 of 15 runs</text>
+      <line x1="0" y1="180" x2="980" y2="180" style="stroke:var(--hair)"/>
+      <!-- Row 2: new path. The new component is highlighted and labelled. -->
+      <text class="lab" x="0" y="210">PROTOTYPE · ROW STREAM</text>
+      <rect class="box" x="0" y="224" width="140" height="84" rx="8"/><text class="t" x="70" y="260" text-anchor="middle">Database</text><text class="s" x="70" y="280" text-anchor="middle">rows</text>
+      <path class="flow fa" d="M142 266H806" marker-end="url(#aa)"/>
+      <rect class="newbox" x="390" y="232" width="200" height="68" rx="8"/>
+      <rect class="pill" x="545" y="222" width="38" height="18" rx="9"/><text class="pill-t" x="564" y="235" text-anchor="middle">New</text>
+      <text class="t" x="490" y="261" text-anchor="middle">API stream route</text><text class="s" x="490" y="280" text-anchor="middle">checks access, then passes rows</text>
+      <rect class="box" x="810" y="224" width="170" height="84" rx="8"/><text class="t" x="895" y="260" text-anchor="middle">Caller's table</text><text class="s" x="895" y="280" text-anchor="middle">read as it arrives</text>
+      <text class="big-a" x="0" y="344">2.1 s</text><text class="s" x="50" y="344">end to end ·</text><text class="big-a" x="124" y="344">90 MB</text><text class="s" x="182" y="344">API memory, flat · same request, same stack</text>
+    </svg>
+    </div>
+    <figcaption>The data is rows at both ends. Today it becomes one large document in the middle, and that document is what costs time and memory. The stream route keeps the same access checks and drops the document. <strong>Caveat:</strong> measured on a local test stack, not production.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <p class="kicker">Two headline results</p>
+  <h2>Faster exports, and headroom on the API tier</h2>
+  <div class="wins">
+    <article class="win">
+      <p class="wn">1 · Speed</p>
+      <p class="big">18×</p>
+      <p class="bsub">faster for a 1M-row export, end to end</p>
+      <ul>
+        <li><b>38.4 → 2.1 s</b><span>1M rows, P50</span></li>
+        <li><b>4.0 → 0.4 s</b><span>100k rows, P50</span></li>
+        <li><b>Refused → 9.8 s</b><span>5M rows; the JSON path hits its size limit</span></li>
+      </ul>
+      <p class="go"><a href="#performance" data-goto="performance">Distributions and method →</a></p>
+    </article>
+    <article class="win">
+      <p class="wn">2 · Capacity</p>
+      <p class="big">35×</p>
+      <p class="bsub">less API memory per export, flat with size</p>
+      <ul>
+        <li><b>3.2 GB → 90 MB</b><span>API memory, 1M rows</span></li>
+        <li><b>0 restarts</b><span>out-of-memory restarts under 8 concurrent exports</span></li>
+      </ul>
+      <p class="go"><a href="#rollout" data-goto="rollout">What it means for limits →</a></p>
+    </article>
+  </div>
+</section>
+
+<section>
+  <p class="kicker">What this is</p>
+  <h2>The same rows, without the document in the middle</h2>
+  <p class="prose">One or two short paragraphs: what was built, what stays the same (existing API untouched), and who would use it.</p>
+  <details open class="note"><summary><strong>Scope of the evidence</strong></summary><p class="small" style="margin:8px 0 0">Where every number comes from: environment, data, sample sizes. Say plainly what has not been measured.</p></details>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Measure</th><th class="num">JSON today</th><th class="num">Stream</th><th class="num">Ratio</th></tr></thead>
+    <tbody>
+      <tr><th>1M rows, P50 / P95 (n=15)</th><td class="num">38.4 / 44.0 s</td><td class="num">2.1 / 2.6 s</td><td class="num">18×</td></tr>
+      <tr><th>API memory, 1M rows</th><td class="num">3.2 GB</td><td class="num">90 MB</td><td class="num">35× lower</td></tr>
+      <tr><th>Row parity</th><td class="num">Reference</td><td class="num">40 / 40 cases match</td><td class="num">—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <p class="kicker">An honest ledger</p>
+  <h2>What holds up, what to watch, what is undecided</h2>
+  <div class="ledger">
+    <div class="card"><h3><span class="glyph ok" aria-hidden="true">✓</span>Holds up</h3><ul><li><b>Parity.</b> Every case matched cell by cell.</li><li><b>Access rules unchanged.</b> Checks run before the first row.</li></ul></div>
+    <div class="card"><h3><span class="glyph cav" aria-hidden="true">!</span>Caveats</h3><ul><li><b>Local numbers.</b> One machine, small samples.</li><li><b>The database becomes the limit.</b> Say where the bottleneck moves.</li></ul></div>
+    <div class="card"><h3><span class="glyph dec" aria-hidden="true">?</span>Decisions</h3><ul><li><b>Row ceiling.</b> Recommended, not set.</li><li><b>Rollout order.</b> See tab 5.</li></ul></div>
+  </div>
+</section>
+</div>
+
+<!-- ======================= 2 · HOW IT WORKS ======================= -->
+<div class="panel" role="tabpanel" id="panel-how" aria-labelledby="tab-how" tabindex="0" hidden>
+<section>
+  <p class="kicker">Design</p>
+  <h2>One new route; the existing API is unchanged</h2>
+  <p class="prose">Answer the tab's question in one paragraph, then show the architecture diagram, interfaces and the code a caller writes.</p>
+  <div class="two">
+    <div><h3 style="margin-top:0">Before · JSON pages</h3>
+<pre># fetch 40 pages, then flatten nested objects
+rows = []
+for page in range(40):
+    rows += flatten(api.get_report(page=page)["items"])</pre></div>
+    <div><h3 style="margin-top:0">After · stream</h3>
+<pre># one call, rows arrive as they are read
+rows = api.stream_report().to_table()</pre></div>
+  </div>
+  <details style="margin-top:14px"><summary>Show the actual handler that ran in the benchmark</summary>
+<pre>// Put the exact code that produced the measured runs here.</pre></details>
+  <p class="next"><a href="#correct" data-goto="correct">Next: how equivalence was checked →</a></p>
+</section>
+</div>
+
+<!-- ======================= 3 · CORRECTNESS ======================= -->
+<div class="panel" role="tabpanel" id="panel-correct" aria-labelledby="tab-correct" tabindex="0" hidden>
+<section>
+  <p class="kicker">Method</p>
+  <h2>Every case compared row by row with the JSON path</h2>
+  <p class="prose">What was compared, how, on what data, and what it does not prove.</p>
+  <div class="stats">
+    <div class="stat"><p class="lab">Cases matched</p><p class="val">40 / 40</p><p class="ctx">Example coverage summary.</p></div>
+    <div class="stat"><p class="lab">Rows compared</p><p class="val">1.2M</p><p class="ctx">Cell by cell.</p></div>
+  </div>
+  <p class="next"><a href="#performance" data-goto="performance">Next: performance and how it was measured →</a></p>
+</section>
+</div>
+
+<!-- ======================= 4 · PERFORMANCE & METHOD ======================= -->
+<div class="panel" role="tabpanel" id="panel-performance" aria-labelledby="tab-performance" tabindex="0" hidden>
+<section>
+  <p class="kicker">Latency</p>
+  <h2>The stream stays near-linear in export size</h2>
+  <figure class="card">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><p style="margin:0;font-weight:600">End-to-end time by export size</p><p class="small muted" style="margin:0">Seconds, log scale. 15 interleaved runs per cell.</p></div>
+      <div class="seg" role="group" aria-label="Percentile" id="pctSeg"><button type="button" data-v="p50" aria-pressed="true">P50</button><button type="button" data-v="p95" aria-pressed="false">P95</button></div>
+    </div>
+    <p class="legend"><span><i class="key" style="background:var(--base)"></i>JSON today</span><span><i class="key" style="background:var(--new)"></i>Stream</span></p>
+    <div class="chart" id="latChart"></div>
+    <details><summary>Table view</summary><div class="tbl-wrap"><table id="latTable"></table></div></details>
+    <figcaption><strong>Reading it.</strong> State the takeaway of the chart in one or two sentences, and the main caveat.</figcaption>
+  </figure>
+</section>
+<section>
+  <p class="kicker">How we measured</p>
+  <h2>Local stack, interleaved runs, timed to a usable table</h2>
+  <p class="prose">Environment, data, workloads, sample sizes, instruments, and what the numbers cannot tell you.</p>
+  <p class="next"><a href="#rollout" data-goto="rollout">Next: rollout and open decisions →</a></p>
+</section>
+</div>
+
+<!-- ======================= 5 · ROLLOUT ======================= -->
+<div class="panel" role="tabpanel" id="panel-rollout" aria-labelledby="tab-rollout" tabindex="0" hidden>
+<section>
+  <p class="kicker">What it takes</p>
+  <h2>Three phases, the first with no infrastructure change</h2>
+  <div class="phases">
+    <div class="card"><p class="kicker">Phase 1</p><h3 style="margin-top:0">Ship beside the API</h3><p class="small muted">What it adds, risk, what it unlocks.</p></div>
+    <div class="card"><p class="kicker">Phase 2</p><h3 style="margin-top:0">Isolate</h3><p class="small muted">…</p></div>
+    <div class="card"><p class="kicker">Phase 3</p><h3 style="margin-top:0">Raise limits</h3><p class="small muted">…</p></div>
+  </div>
+  <p class="note small">A recommendation, not a schedule. Name who owns the release decision.</p>
+</section>
+</div>
+</main>
+
+<footer class="wrap"><p>Sources: list the report and measurement receipts. Draft, date.</p></footer>
+
+<script>
+(function(){
+  // Tabs: click, arrow keys, hash routing, cross-links with data-goto.
+  const tabs=[...document.querySelectorAll('.tab')];
+  function show(id,focus){
+    // Panels use a "panel-" prefix so the hash never makes the browser scroll to a panel.
+    if(!document.getElementById('panel-'+id))id='overview';
+    tabs.forEach(t=>{const on=t.dataset.tab===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
+      document.getElementById('panel-'+t.dataset.tab).hidden=!on;if(on&&focus)t.focus();});
+    if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+  }
+  tabs.forEach((t,i)=>{t.addEventListener('click',()=>{show(t.dataset.tab);window.scrollTo({top:0})});
+    t.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;e.preventDefault();
+      show(tabs[(i+k+tabs.length)%tabs.length].dataset.tab,true);});});
+  document.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(!a)return;e.preventDefault();show(a.dataset.goto);window.scrollTo({top:0});});
+  addEventListener('hashchange',()=>show(location.hash.slice(1)));
+  show(location.hash.slice(1)||'overview');
+
+  const btn=document.getElementById('themeBtn');
+  btn.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=t;try{localStorage.setItem('explainer-theme',t)}catch(e){}});
+
+  // Chart: small dependency-free SVG dot plot with a table view. Replace DATA with receipts.
+  const DATA=[{size:'100k rows',json:{p50:4.0,p95:4.9},stream:{p50:0.4,p95:0.6}},
+              {size:'1M rows',json:{p50:38.4,p95:44.0},stream:{p50:2.1,p95:2.6}},
+              {size:'5M rows',json:null,stream:{p50:9.8,p95:11.5}}];
+  let pct='p50';
+  const NS='http://www.w3.org/2000/svg',mk=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;};
+  function draw(){
+    const W=720,L=110,R=110,rowH=52,H=DATA.length*rowH+34,min=0.1,max=100;
+    const x=v=>L+(Math.log10(v)-Math.log10(min))/(Math.log10(max)-Math.log10(min))*(W-L-R);
+    const svg=mk('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'End-to-end time by export size'});
+    [0.1,1,10,100].forEach(v=>{svg.append(mk('line',{x1:x(v),x2:x(v),y1:0,y2:H-24,class:'grid'}),mk('text',{x:x(v),y:H-6,'text-anchor':'middle'},v+' s'));});
+    DATA.forEach((d,i)=>{const y=i*rowH+30;svg.append(mk('text',{x:0,y:y+4,class:'lbl'},d.size));
+      if(d.json)svg.append(mk('circle',{cx:x(d.json[pct]),cy:y,r:6,style:'fill:var(--base)'}),mk('text',{x:x(d.json[pct]),y:y-11,'text-anchor':'middle',class:'lbl'},d.json[pct]+' s'));
+      else svg.append(mk('text',{x:W-R+8,y:y+4},'JSON: refused'));
+      svg.append(mk('circle',{cx:x(d.stream[pct]),cy:y,r:6,style:'fill:var(--new)'}),mk('text',{x:x(d.stream[pct]),y:y-11,'text-anchor':'middle',class:'lbl'},d.stream[pct]+' s'));});
+    const host=document.getElementById('latChart');host.replaceChildren(svg);
+    document.getElementById('latTable').innerHTML='<thead><tr><th>Size</th><th class="num">JSON '+pct.toUpperCase()+'</th><th class="num">Stream '+pct.toUpperCase()+'</th></tr></thead><tbody>'+
+      DATA.map(d=>`<tr><th>${d.size}</th><td class="num">${d.json?d.json[pct]+' s':'refused'}</td><td class="num">${d.stream[pct]} s</td></tr>`).join('')+'</tbody>';
+  }
+  document.querySelectorAll('#pctSeg button').forEach(b=>b.addEventListener('click',()=>{pct=b.dataset.v;
+    document.querySelectorAll('#pctSeg button').forEach(o=>o.setAttribute('aria-pressed',o===b));draw();}));
+  draw();
+})();
+</script>
+</body>
+</html>
