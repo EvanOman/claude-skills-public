@@ -65,3 +65,22 @@ test('portable build embeds assets/model, escapes hostile data and keeps text wi
     assert.ok(html.includes('SystemWalkthrough.mount'));
   } finally {await rm(output,{recursive:true,force:true});}
 });
+test('overview stays one bounded picture and its absence is flagged', async () => {
+  assert.doesNotMatch(validate(fixture).warnings.join('\n'),/overview/);
+  const m=copy(); delete m.overview;
+  assert.equal(validate(m).errors.length,0);
+  assert.match(validate(m).warnings.join('\n'),/overview: none/);
+  const n=copy(); n.overview.rows=[...n.overview.rows,...n.overview.rows];
+  n.overview.rows[0].steps[0].role='missing';
+  n.overview.rows[1].steps=Array(7).fill(n.overview.rows[1].steps[0]);
+  n.overview.claims=['nonexistent'];
+  const errors=validate(n).errors.join('\n');
+  assert.match(errors,/at most 3 rows/); assert.match(errors,/unknown role missing/);
+  assert.match(errors,/at most 6 steps/); assert.match(errors,/overview.claims\[0\]: unknown ID/);
+  const output=await mkdtemp(join(tmpdir(),'walkthrough-test-'));
+  try {
+    await build(copy(),output);
+    const html=await readFile(join(output,'index.html'),'utf8'), noscript=html.slice(html.indexOf('<noscript>'));
+    assert.ok(noscript.indexOf(fixture.overview.title)<noscript.indexOf(fixture.question));
+  } finally {await rm(output,{recursive:true,force:true});}
+});

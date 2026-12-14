@@ -87,6 +87,14 @@ function exercise() {
     }
   }
   check('No document horizontal overflow',viewportOK(),{viewport:innerWidth,document:document.documentElement.scrollWidth});
+  if (model.overview) {
+    const figure=q('[data-overview]'), rendered=qa('.sw-overview-row',figure).map(r=>qa('.sw-overview-steps>li strong',r).map(n=>n.textContent));
+    check('Overview renders every authored row and step',equal(rendered,model.overview.rows.map(r=>r.steps.map(s=>s.label))));
+    const top=figure?.getBoundingClientRect().top+scrollY, first=q('.sw-section')?.getBoundingClientRect().top+scrollY;
+    check('Overview starts on the first screen, before the detailed sections',top<innerHeight&&(!first||top<first),{top,first,height:innerHeight});
+    const steps=qa('.sw-overview-steps>li',figure), box=figure?.getBoundingClientRect();
+    check('Overview steps fit inside the figure without clipping',steps.every(n=>{const r=n.getBoundingClientRect();return r.left>=box.left-1&&r.right<=box.right+1&&n.scrollWidth<=n.clientWidth+1;}));
+  }
   const ids=qa('[id]').map(n=>n.id); check('No duplicate IDs',ids.length===new Set(ids).size);
   check('Every button has an accessible name',qa('button').every(n=>(n.getAttribute('aria-label')||n.textContent).trim()));
   check('Every SVG has title and description',qa('svg').every(n=>q('title',n)?.textContent && q('desc',n)?.textContent));

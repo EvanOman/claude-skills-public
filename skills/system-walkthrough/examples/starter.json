@@ -1,7 +1,64 @@
 {
   "version": 1,
   "title": "A fresh HTTP cache hit",
-  "subtitle": "A small authoring example: follow an eligible stored response back to its caller.",
+  "subtitle": "A cache answers a GET itself when a stored response matches the request, is permitted for reuse and is still fresh. The origin is not contacted, and the reply carries an Age header.",
+  "overview": {
+    "title": "Whether the origin is contacted depends on one stored response",
+    "rows": [
+      {
+        "label": "No reusable stored response",
+        "steps": [
+          {
+            "label": "Client",
+            "detail": "sends GET",
+            "role": "caller"
+          },
+          {
+            "label": "Cache",
+            "detail": "no matching, permitted, fresh entry",
+            "role": "cache"
+          },
+          {
+            "label": "Origin",
+            "detail": "produces or validates the response",
+            "role": "origin"
+          },
+          {
+            "label": "Client",
+            "detail": "receives it after the origin round trip",
+            "role": "caller"
+          }
+        ],
+        "result": "The answer waits on the origin."
+      },
+      {
+        "label": "Fresh, eligible stored response",
+        "steps": [
+          {
+            "label": "Client",
+            "detail": "sends GET",
+            "role": "caller"
+          },
+          {
+            "label": "Cache",
+            "detail": "matches, permits and finds it fresh",
+            "role": "cache"
+          },
+          {
+            "label": "Client",
+            "detail": "receives the stored response with Age",
+            "role": "caller"
+          }
+        ],
+        "result": "The cache answers; the origin is not contacted."
+      }
+    ],
+    "caption": "Freshness alone is not enough: the stored response must also match the request and be permitted for reuse. The walkthrough below follows the second row one step at a time.",
+    "claims": [
+      "reuse",
+      "fresh"
+    ]
+  },
   "question": "When can a cache answer without contacting the origin?",
   "scope": "Illustrative GET with a matching, reusable stored response and a clock. Cache directives, authentication and Vary conditions already permit reuse. This is a protocol example, not an implementation trace.",
   "project": {

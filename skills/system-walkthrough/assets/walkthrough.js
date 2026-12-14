@@ -155,6 +155,17 @@
       try { localStorage.setItem('system-walkthrough-theme', next); } catch (_) { /* Reading remains available. */ }
       theme.textContent = next === 'light' ? 'Dark mode' : 'Light mode';
     });
+    function overviewFigure(overview) {
+      const heading = `${uid}-overview-title`;
+      return el('figure', { class: 'sw-overview', 'aria-labelledby': heading, 'data-overview': '' },
+        el('h2', { id: heading }, overview.title),
+        el('div', { class: 'sw-overview-rows' }, overview.rows.map(row => el('div', { class: 'sw-overview-row' },
+          para(row.label, 'sw-overview-label'),
+          el('ol', { class: 'sw-overview-steps' }, row.steps.map(step => el('li', { 'data-color': roles.get(step.role)?.color },
+            el('strong', {}, step.label), step.detail ? el('span', {}, step.detail) : null))),
+          para(row.result, 'sw-overview-result')))),
+        el('figcaption', {}, para(overview.caption), evidence(overview.claims)));
+    }
     const navigation = el('nav', { class: 'sw-nav', 'aria-label': 'Walkthrough sections' });
     if (model.map) navigation.append(link('System map', `#${uid}-map-stage`));
     if (model.walkthrough) navigation.append(link('Walkthrough', `#${uid}-walk-stage`));
@@ -163,6 +174,7 @@
     root.append(el('header', { class: 'sw-hero' },
       el('div', { class: 'sw-topline' }, para('SYSTEM WALKTHROUGH · SOURCE-DERIVED', 'sw-kicker'), theme),
       el('h1', {}, model.title), para(model.subtitle, 'sw-subtitle'),
+      model.overview ? overviewFigure(model.overview) : null,
       para(model.question, 'sw-question'),
       el('div', { class: 'sw-snapshot' }, link(`${model.project.name} · ${model.project.version}`, `${model.project.repository}/tree/${model.project.revision}`), el('code', {}, model.project.revision.slice(0, 12))),
       el('p', { class: 'sw-scope' }, el('strong', {}, 'Scope · '), model.scope), navigation));

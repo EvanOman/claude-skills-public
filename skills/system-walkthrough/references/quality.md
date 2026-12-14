@@ -1,5 +1,24 @@
 # Design and verification
 
+## The opening carries the point
+
+Judge the opening first: title, subtitle and overview, before any section. A reader
+who reads only those should be able to state the result and why it holds. Check:
+
+- The title and first sentence of the subtitle state the conclusion, not the topic
+  or the process. Numbers that make the conclusion true appear in the opening.
+- The overview starts on the first screen at 1440×800 and directly follows the
+  subtitle at narrow widths. Its rows show the contrast (before/after) or the key
+  mechanism, and each row ends with a result line a reader can quote.
+- The overview's boxes use the map's names and role colors, and nothing in it
+  conflicts with the detailed sections.
+- The tone is plain. Remove launch-post headlines, superlatives and unexplained
+  multipliers; keep the caveat next to the claim it limits.
+
+The browser verifier confirms the overview renders every authored step, starts on
+the first screen before the detailed sections and does not clip. Whether it
+communicates is an editorial check: ask a fresh reader what the page concludes.
+
 Use the same semantic role colors in all figures. Write short node labels and
 plain-language explanations adjacent to the active view. The active path should be
 obvious without relying on color alone; keep other context recognizable. Choose map
